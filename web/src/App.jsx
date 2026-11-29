@@ -11,7 +11,7 @@ import PatternDiagram from "./components/PatternDiagram.jsx";
 import { getJson, setMode } from "./api";
 import { workspaceId } from "./workspace";
 
-// The Real-or-mock modal replaced the simulation banners. The lab has no live mode: Real only means the mode switch reports "real", and the content stays the same simulation.
+// The Real-or-mock modal replaced the simulation banners. It shows nothing until /api/info answers (and nothing if the load fails). The lab has no live mode: Real only means the mode switch reports "real", and the content stays the same simulation.
 const MODE_LINES = {
   mock: "Everything in this lab is a labelled mock value for education: no tenant, no sign-in, no outbound network. Sample claims follow real token shapes, but no token is issued or read.",
   real: "Real only means the mode switch reports Real: this lab has no live mode and contacts no tenant or gateway, so the content is the same simulation.",
@@ -325,7 +325,7 @@ export default function App() {
         )}
         <HelpDialog isOpen={helpOpen} onClose={() => setHelpOpen(false)} sections={HELP_SECTIONS} docsUrl="https://github.com/curtismu7/agent-identity-academy-LAB#readme" />
       </main>
-      <ModeModal mode={info?.mode === "real" ? "real" : "mock"} lines={MODE_LINES} storageKey="aia-mode" />
+      <ModeModal mode={info ? (info.mode === "real" ? "real" : "mock") : null} lines={MODE_LINES} storageKey="aia-mode" />
     </div>
   );
 }

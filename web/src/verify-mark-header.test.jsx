@@ -113,6 +113,29 @@ describe("the rule-19 Mock/Real toggle", () => {
     expect(screen.queryByTestId("mode-modal")).toBeNull();
   });
 
+  it("shows no modal until /api/info answers, and none when the load fails (the mode is not known)", async () => {
+    let answer;
+    globalThis.fetch = vi.fn(async (url) => {
+      const json = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
+      if (url === "/api/info") return new Promise((r) => { answer = () => r(json({ mode: "real", source: "real", simulated: true, realAvailable: true, realHint: "", title: "Agent Identity Academy", version: "0.1.0" })); });
+      if (url === "/api/story") return json(STORY);
+      if (url === "/api/shelf") return json({ shelfUrl: "https://shelf.example" });
+      if (url.startsWith("/api/diagram")) return json(DIAGRAM);
+      return json({}, 404);
+    });
+    const { unmount } = render(<App />);
+    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledWith("/api/info"));
+    expect(screen.queryByTestId("mode-modal")).toBeNull();
+    answer();
+    await waitFor(() => expect(screen.getByTestId("mode-modal").dataset.mode).toBe("real"));
+    unmount();
+    sessionStorage.clear();
+    globalThis.fetch = vi.fn(async () => { throw new Error("down"); });
+    render(<App />);
+    await screen.findByText(/down/);
+    expect(screen.queryByTestId("mode-modal")).toBeNull();
+  });
+
   it("when the server reports real the modal says REAL and that the lab has no live mode, so the content is the same simulation", async () => {
     stubFetch({ info: { mode: "real", source: "real", simulated: true, realAvailable: true, realHint: "", title: "Agent Identity Academy", version: "0.1.0" } });
     render(<App />);
