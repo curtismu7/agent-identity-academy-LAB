@@ -4,9 +4,8 @@ import HelpDialog from "./help-dialog/HelpDialog.jsx";
 import { HELP_SECTIONS } from "./helpContent";
 import ModeModal from "./mode-modal/ModeModal.jsx";
 import TalkTrack from "./components/TalkTrack.jsx";
-import ShelfLink from "./components/ShelfLink.jsx";
 import ReleaseNotes from "./components/ReleaseNotes.jsx";
-import VerifyMark from "./components/VerifyMark.jsx";
+import { VerifyBadge } from "./components/VerifyMark.jsx";
 import PatternDiagram from "./components/PatternDiagram.jsx";
 import { getJson } from "./api";
 import { workspaceId } from "./workspace";
@@ -44,6 +43,7 @@ export default function App() {
   const [lessonId, setLessonId] = useState(null);
   const [story, setStory] = useState(null);
   const [info, setInfo] = useState(null);
+  const [shelf, setShelf] = useState(null);
   const [error, setError] = useState(null);
   const [resetSignal, setResetSignal] = useState(0);
   const [present, setPresent] = useState(false);
@@ -81,11 +81,12 @@ export default function App() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [s, i] = await Promise.all([
+      const [s, i, shelfResponse] = await Promise.all([
         fetch("/api/story").then((r) => r.json()),
         fetch("/api/info").then((r) => r.json()),
+        fetch("/api/shelf", { credentials: "same-origin", headers: { Accept: "application/json" } }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       ]);
-      setStory(s); setInfo(i);
+      setStory(s); setInfo(i); setShelf(shelfResponse);
       setLessonId((cur) => (cur && s.lessons.some((l) => l.id === cur) ? cur : s.lessons[0].id));
       setError(null);
     } catch (e) {
@@ -152,6 +153,7 @@ export default function App() {
   const detail = frame ? frameDetail(frame) : null;
   const diff = detail ? claimDiffRows(detail.before, detail.after) : null;
   const isLast = frameIdx === lesson.frames.length - 1;
+  const verification = shelf?.demos?.find((demo) => demo.id === "agent-identity-academy")?.verification;
 
   return (
     <div className={present ? "app app--presenter" : "app"}>
@@ -177,12 +179,15 @@ export default function App() {
           onReset={reset}
           version={info?.version ? `v${info.version}` : undefined}
           onVersion={() => setNotesOpen(true)}
-          extra={<><ShelfLink /><VerifyMark id="agent-identity-academy" /></>}
+          shelfUrl={shelf?.shelfUrl || undefined}
         >
-          <nav className="sheet__nav" aria-label="Academy sections">
-            <a href="#lessons" aria-current="page" onClick={(e) => e.preventDefault()}>Lessons</a>
-            <a href="#journey" onClick={(e) => { e.preventDefault(); document.getElementById("journey")?.scrollIntoView(); }}>Journey</a>
-          </nav>
+          <>
+            <nav className="sheet__nav" aria-label="Academy sections">
+              <a href="#lessons" aria-current="page" onClick={(e) => e.preventDefault()}>Lessons</a>
+              <a href="#journey" onClick={(e) => { e.preventDefault(); document.getElementById("journey")?.scrollIntoView(); }}>Journey</a>
+            </nav>
+            <div className="sheet__academy-status"><VerifyBadge mark={verification} note={false} /></div>
+          </>
         </TopMenu>
         {notesOpen && <ReleaseNotes version={info?.version ? `v${info.version}` : ""} onClose={() => setNotesOpen(false)} />}
       </header>

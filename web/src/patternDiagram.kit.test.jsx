@@ -25,6 +25,14 @@ describe("diagram readability", () => {
     expect(rule).toContain("color: var(--th-text);");
     expect(rule).not.toContain("var(--th-text-muted)");
   });
+
+  it("keeps the diagram's active-step notice, title and responsive two-column step list styled", () => {
+    const css = readFileSync(`${process.cwd()}/src/app.css`, "utf8");
+    expect(css).toMatch(/\.track__now \{[^}]*border: 1px solid var\(--th-status-info\)/);
+    expect(css).toMatch(/\.pat__title \{[^}]*font-size: var\(--font-size-lg\)/);
+    expect(css).toMatch(/\.hops-grid \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+    expect(css).toMatch(/@media \(max-width: 900px\) \{[^}]*\.hops-grid \{ grid-template-columns: 1fr; \}/);
+  });
 });
 
 describe("arrow labels", () => {

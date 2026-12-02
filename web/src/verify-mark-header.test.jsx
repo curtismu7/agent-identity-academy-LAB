@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { waitFor } from "@testing-library/dom";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import App from "./App";
 
 // The header shows this lab's own Verified / In progress mark, read from the same /api/shelf call the Shelf link makes (through the lab-proxy that
@@ -68,8 +70,23 @@ describe("verification mark in the header", () => {
     ] } });
     render(<App />);
     const bar = await screen.findByTestId("top-menu");
-    expect(await within(bar).findByText("Verified")).toBeTruthy();
+    await waitFor(() => expect(within(bar).getAllByText("Verified")).toHaveLength(1)); // one responsive children-slot badge; the closed sheet has no second copy
     expect(within(bar).queryByText("In progress")).toBeNull();
+  });
+
+  it("keeps Shelf and this lab's verification mark in the phone menu sheet", async () => {
+    stubFetch({ shelfPayload: { shelfUrl: "https://shelf.example", demos: [
+      { id: "agent-identity-academy", verification: mark("verified", "Verified") },
+    ] } });
+    render(<App />);
+    await screen.findByTestId("top-menu");
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId("menu-button"));
+    const sheet = await screen.findByTestId("menu-sheet");
+    await within(sheet).findByRole("link", { name: "Shelf" });
+    await within(sheet).findByText("Verified");
+    expect(screen.queryByTestId("top-menu").querySelector(":scope > .top-menu__row > .top-menu__extra")).toBeNull();
+    expect(screen.getByTestId("top-menu").querySelector(":scope > .top-menu__row > .sheet__academy-status .verify")).not.toBeNull();
   });
 
   it("shows nothing when the lab is opened on its own port (only { shelfUrl }), or when the shelf has no mark for it", async () => {
@@ -84,6 +101,15 @@ describe("verification mark in the header", () => {
     const bar2 = await screen.findByTestId("top-menu");
     await within(bar2).findByText("Shelf");
     expect(within(bar2).queryByText("Verified")).toBeNull();
+  });
+});
+
+describe("the lab-owned JsonPane style pin", () => {
+  it("matches the CSS it ships, so a future re-vendor or pin check cannot silently restore the lost type sizing", () => {
+    const css = readFileSync(`${process.cwd()}/src/components/JsonPane.css`);
+    const pin = readFileSync(`${process.cwd()}/src/components/JsonPane.css.sha256`, "utf8").trim().split(/\s+/);
+    expect(pin[1]).toBe("JsonPane.css");
+    expect(pin[0]).toBe(createHash("sha256").update(css).digest("hex"));
   });
 });
 

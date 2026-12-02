@@ -43,8 +43,8 @@ describe("final-UI shell controls", () => {
     const required = [
       '.shell-bar .seg button { background-color: transparent; }',
       '.shell-bar .top-menu button.tbtn { color: var(--on-box); }',
-      '.shell-bar a.shelf-link { background: var(--control-bg, var(--surface)); color: var(--text); border: 1px solid var(--border); }',
-      '.shell-bar a.shelf-link:hover { background: var(--surface-2); color: var(--text); border-color: var(--border); }',
+      '.shell-bar a.shelf-link, .shell-bar a[data-testid="shelf-link"] { background: var(--control-bg, var(--surface)); color: var(--text); border: 1px solid var(--border); }',
+      '.shell-bar a.shelf-link:hover, .shell-bar a[data-testid="shelf-link"]:hover { background: var(--surface-2); color: var(--text); border-color: var(--border); }',
     ];
     for (const rule of required) expect(css).toContain(rule);
     expect(css).not.toMatch(/text-transform:\s*uppercase/);

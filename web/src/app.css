@@ -17,20 +17,26 @@ body { font-size: var(--font-size-base); }
    Kept in app CSS so the canonical TopMenu bytes remain unchanged. */
 .shell-bar .seg button { background-color: transparent; }
 .shell-bar .top-menu button.tbtn { color: var(--on-box); }
-.shell-bar a.shelf-link { background: var(--control-bg, var(--surface)); color: var(--text); border: 1px solid var(--border); }
-.shell-bar a.shelf-link:hover { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+.shell-bar a.shelf-link, .shell-bar a[data-testid="shelf-link"] { background: var(--control-bg, var(--surface)); color: var(--text); border: 1px solid var(--border); }
+.shell-bar a.shelf-link:hover, .shell-bar a[data-testid="shelf-link"]:hover { background: var(--surface-2); color: var(--text); border-color: var(--border); }
 .top-menu__row > .sheet__nav { display: none; }
-.top-menu__extra { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
-.top-menu__extra .shelf-link { height: 32px; }
-.top-menu__extra .verify { color: var(--on-box); font-size: var(--fs-sm); }
-.top-menu__extra .verify__badge { gap: var(--s-1); font-size: var(--fs-sm); }
-.top-menu__extra .verify__note, .top-menu__extra .verify__local { flex-basis: 100%; font-size: var(--fs-sm); }
+.top-menu__row > .sheet__academy-status { color: var(--on-box); font-size: var(--fs-sm); }
+.top-menu__row > .sheet__academy-status .verify__badge { gap: var(--s-1); font-size: var(--fs-sm); }
 .card h2 { margin: 0 0 var(--s-1); font-size: var(--font-size-base); }
-@container shell (max-width: 599px) { .top-menu__extra { display: none; } }
+@container shell (max-width: 599px) {
+  .top-menu__extra, .top-menu__row > .sheet__academy-status { display: none; }
+}
+.sheet__academy-status { padding: var(--s-1) 0; color: var(--text); }
 .page { max-width: 2200px; margin: 0 auto; padding: var(--s-3) 0 var(--s-5); scroll-margin-top: var(--s-3); }
 .intro { margin: 0; max-width: 80ch; color: var(--th-text-muted); font-size: var(--font-size-sm); line-height: 1.55; }
 .aca-intro-note { margin: var(--s-3) 0; }
 .aca-intro-note p { margin: var(--s-1) 0 0; }
+.pat__title { margin: 0 0 var(--s-1); font-size: var(--font-size-lg); }
+.track__now { margin-top: var(--s-2); padding: var(--s-2) var(--s-3); border: 1px solid var(--th-status-info); background: var(--th-status-info-bg); border-radius: var(--r-md); }
+.track__now h3 { margin: 0 0 var(--s-1); color: var(--th-status-info-text); font-size: var(--font-size-base); }
+.track__now p { margin: 0; font-size: var(--font-size-base); line-height: 1.5; }
+.hops-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2) var(--s-3); }
+@media (max-width: 900px) { .hops-grid { grid-template-columns: 1fr; } }
 .aca-hero { margin: 0 0 var(--s-2); }
 .aca-hero h1 { margin: var(--s-1) 0 var(--s-2); }
 .keys { color: var(--th-text-muted); font-size: var(--fs-sm); }
