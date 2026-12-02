@@ -3,7 +3,7 @@
 .pat-node--gateway { border-width: 3px; border-color: var(--th-accent); }
 .pat-node--resource { border-color: var(--th-border-strong); background: var(--th-bg-inset); }
 .pat-node--idp { border-color: var(--th-status-warning); background: var(--th-bg-inset); }
-.pat-node__sub { display: block; margin-top: 4px; font-size: 11px; font-weight: 400; color: var(--th-text-muted); }
+.pat-node__sub { display: block; margin-top: 4px; font-size: var(--fs-xs); font-weight: 400; color: var(--th-text-muted); }
 .pat-node--on { box-shadow: 0 0 0 3px var(--th-accent); }
 .pat-handle { opacity: 0; pointer-events: none; }
 .pat-edge path { stroke: var(--th-text-muted); stroke-width: 1.6; }
@@ -26,13 +26,13 @@
 .pat-node.dk-open .dk-passport { font-weight: 400; }
 
 /* Role chips: every box says what it is in the story — actor (only sends), outcome (only receives), or a pass-through named by its group. */
-.pat-role { display: block; margin: 0 0 4px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--th-border-strong); background: var(--th-bg-inset); color: var(--th-text-muted); font-size: 10px; font-weight: 600; letter-spacing: 0.02em; }
+.pat-role { display: block; margin: 0 0 4px; padding: 1px 7px; border-radius: var(--r-pill); border: 1px solid var(--th-border-strong); background: var(--th-bg-inset); color: var(--th-text-muted); font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.02em; }
 .pat-node { padding-top: 12px; }
 .pat-role--actor { border-color: var(--th-status-info); color: var(--th-status-info); background: var(--th-status-info-bg); }
 .pat-role--outcome { border-color: var(--th-status-success, var(--th-accent)); color: var(--th-status-success, var(--th-accent)); background: var(--th-status-success-bg, var(--th-bg-inset)); }
 
 /* Group legend under the canvas: one coloured chip per group, matching the box colours. */
-.pat-legend { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 999px; font-size: 10px; font-weight: 600; border: 1px solid var(--th-status-info); background: var(--th-status-info-bg); color: var(--th-text); }
+.pat-legend { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 600; border: 1px solid var(--th-status-info); background: var(--th-status-info-bg); color: var(--th-text); }
 .pat-legend--dark { border-color: var(--th-border-strong); background: var(--th-bg-inset); }
 .pat-legend--grey { border-color: var(--th-border-strong); background: var(--th-bg-inset); }
 .pat-legend--red { border-color: var(--th-status-danger); background: var(--th-status-danger-bg); }

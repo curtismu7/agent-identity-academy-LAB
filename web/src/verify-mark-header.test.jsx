@@ -150,12 +150,12 @@ describe("the rule-19 Mock/Real toggle", () => {
     render(<App />);
     const bar = await screen.findByTestId("top-menu");
     const real = within(bar).getByTestId("mode-real");
-    expect(real.disabled).toBe(true);
+    expect(real.getAttribute("aria-disabled")).toBe("true");
     expect(real.title).toMatch(/AIA_MODE_REAL/);
     const user = userEvent.setup();
     await user.click(real);
-    const badge = await screen.findByTestId("mode-badge");
-    expect(badge.textContent).toBe("mock");
+    expect(within(bar).getByTestId("mode-mock").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByTestId("mode-badge")).toBeNull();
   });
 
   it("Real can be selected when the server reports realAvailable, and the badge follows", async () => {
@@ -176,9 +176,9 @@ describe("the rule-19 Mock/Real toggle", () => {
     const real = within(bar).getByTestId("mode-real");
     expect(real.disabled).toBe(false);
     const user = userEvent.setup();
-    await user.selectOptions(within(bar).getByTestId("mode-select"), "real");
-    const badge = await screen.findByTestId("mode-badge");
-    expect(badge.textContent).toBe("real");
+    await user.click(within(bar).getByTestId("mode-real"));
+    expect(within(bar).getByTestId("mode-real").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByTestId("mode-badge")).toBeNull();
     // the REAL modal appears (the mode changed, so MOCK being shown first does not hide it) and stays honest
     await waitFor(() => expect(screen.getByTestId("mode-modal").dataset.mode).toBe("real"));
     expect(screen.getByTestId("mode-modal").textContent).toMatch(/no live mode/i);
@@ -186,6 +186,48 @@ describe("the rule-19 Mock/Real toggle", () => {
 });
 
 describe("the lesson page", () => {
+  it("ignores a prior lesson diagram that resolves after the selected lesson", async () => {
+    const story = { ...STORY, lessons: [STORY.lessons[0], { ...STORY.lessons[0], id: "login", nav: "OIDC sign-in", title: "PingOne Login, OIDC, and PKCE", diagram: "aia-login" }] };
+    stubFetch({ story });
+    const diagramPending = new Map();
+    globalThis.fetch = vi.fn(async (url) => {
+      const json = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
+      if (url.startsWith("/api/diagram")) {
+        const name = new URL(url, "https://lab.example").searchParams.get("name");
+        return new Promise((resolve) => diagramPending.set(name, () => resolve(json({ ...DIAGRAM, title: name }))));
+      }
+      if (url === "/api/shelf") return json({ shelfUrl: "https://shelf.example" });
+      if (url === "/api/info") return json({ mode: "mock", source: "mock", realAvailable: false, realHint: "" });
+      if (url === "/api/story") return json(story);
+      return json({}, 404);
+    });
+    render(<App />);
+    await screen.findByTestId("lesson-list");
+    await userEvent.click(screen.getByTestId("lesson-login"));
+    diagramPending.get("aia-login")();
+    expect(await screen.findByText("aia-login")).toBeTruthy();
+    diagramPending.get("aia-landscape")();
+    await waitFor(() => expect(screen.getByText("aia-login")).toBeTruthy());
+    expect(screen.queryByText("aia-landscape")).toBeNull();
+    await userEvent.click(screen.getByTestId("lesson-landscape"));
+    diagramPending.get("aia-landscape")();
+    expect(await screen.findByText("aia-landscape")).toBeTruthy();
+  });
+
+  it("toggles the advertised Presenter shortcut without intercepting typing", async () => {
+    stubFetch({});
+    render(<App />);
+    await screen.findByTestId("trust-path");
+    const user = userEvent.setup();
+    await user.click(await screen.findByTestId("mode-modal-ok"));
+    await user.keyboard("p");
+    expect(document.querySelector(".app--presenter")).not.toBeNull();
+    await user.keyboard("p");
+    expect(document.querySelector(".app--presenter")).toBeNull();
+    await user.keyboard("{Control>}p{/Control}");
+    expect(document.querySelector(".app--presenter")).toBeNull();
+  });
+
   it("renders the lesson rail, the stage rail, the filmstrip and the trust path", async () => {
     stubFetch({});
     render(<App />);
