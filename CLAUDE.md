@@ -11,3 +11,7 @@ Demo-tier standalone lab: the Agent Identity Academy as a standalone — 13 less
 - Honesty rule: every token in a frame is labelled mock (`User access token (mock)` …) and the evidence drawer is headed `MOCK · sample claims`; the sample issuer is `auth.example-idp.invalid`. Do not present a sample claim as a real token.
 - Tests: run with globs (`test/*.test.js`, `scripts/*.test.mjs`); the compose test pins the loopback-only publish, read-only FS, non-root, `restart: unless-stopped`, and the rule-19 env pass-through.
 - No AI attribution anywhere: never a `Co-Authored-By` trailer or a "Generated with" line in commits, PRs or files.
+
+## Never-repeat lessons
+
+- Never replace a published container during a UI conversion: without explicit owner approval, confine verification to an isolated instance, do not rebuild/restart/replace/stop/tail the published container or request its listener, and honestly report every gate's actual result (the separate `port-free` doctor failure is still a doctor failure).

@@ -1,14 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import TopMenu from "./top-menu/TopMenu.jsx";
+import TopMenu, { applyFontSize } from "./top-menu/TopMenu.jsx";
 import HelpDialog from "./help-dialog/HelpDialog.jsx";
 import { HELP_SECTIONS } from "./helpContent";
 import ModeModal from "./mode-modal/ModeModal.jsx";
 import TalkTrack from "./components/TalkTrack.jsx";
-import ShelfLink from "./components/ShelfLink.jsx";
 import ReleaseNotes from "./components/ReleaseNotes.jsx";
-import VerifyMark from "./components/VerifyMark.jsx";
+import { VerifyBadge } from "./components/VerifyMark.jsx";
 import PatternDiagram from "./components/PatternDiagram.jsx";
-import { getJson, setMode } from "./api";
+import { getJson } from "./api";
 import { workspaceId } from "./workspace";
 
 // The Real-or-mock modal replaced the simulation banners. It shows nothing until /api/info answers (and nothing if the load fails). The lab has no live mode: Real only means the mode switch reports "real", and the content stays the same simulation.
@@ -44,6 +43,7 @@ export default function App() {
   const [lessonId, setLessonId] = useState(null);
   const [story, setStory] = useState(null);
   const [info, setInfo] = useState(null);
+  const [shelf, setShelf] = useState(null);
   const [error, setError] = useState(null);
   const [resetSignal, setResetSignal] = useState(0);
   const [present, setPresent] = useState(false);
@@ -51,6 +51,7 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [theme, setTheme] = useState(() => (localStorage.getItem("theme") || "auto"));
+  const [fontSize, setFontSize] = useState(() => (["S", "M", "L"].includes(localStorage.getItem("aia.font")) ? localStorage.getItem("aia.font") : "M"));
 
   // The reel: one playhead per the whole app, advanced by Run, paused, or clicked.
   const [frameIdx, setFrameIdx] = useState(-1);
@@ -58,17 +59,34 @@ export default function App() {
   const [runStarted, setRunStarted] = useState(() => new Set());
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme === "auto" ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : theme;
+    if (theme === "auto") delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = theme;
     localStorage.setItem("theme", theme);
   }, [theme]);
 
+  useEffect(() => {
+    applyFontSize(fontSize);
+    localStorage.setItem("aia.font", fontSize);
+  }, [fontSize]);
+
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key.toLowerCase() !== "p" || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return;
+      if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]")) return;
+      setPresent((value) => !value);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
   const loadAll = useCallback(async () => {
     try {
-      const [s, i] = await Promise.all([
+      const [s, i, shelfResponse] = await Promise.all([
         fetch("/api/story").then((r) => r.json()),
         fetch("/api/info").then((r) => r.json()),
+        fetch("/api/shelf", { credentials: "same-origin", headers: { Accept: "application/json" } }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
       ]);
-      setStory(s); setInfo(i);
+      setStory(s); setInfo(i); setShelf(shelfResponse);
       setLessonId((cur) => (cur && s.lessons.some((l) => l.id === cur) ? cur : s.lessons[0].id));
       setError(null);
     } catch (e) {
@@ -129,44 +147,56 @@ export default function App() {
   if (error && !story) return <p className="app-error">The lab could not start: {error}</p>;
   if (!story || !lesson) return <p className="muted">Loading…</p>;
 
-  const lessonIndex = story.lessons.findIndex((l) => l.id === lesson.id);
   const activeStages = new Set([...lesson.stages, ...lesson.frames.map((f) => f[0])]);
   const tracking = runStarted.has(lesson.id) && frameIdx >= 0;
   const frame = frameIdx >= 0 ? lesson.frames[frameIdx] : null;
   const detail = frame ? frameDetail(frame) : null;
   const diff = detail ? claimDiffRows(detail.before, detail.after) : null;
   const isLast = frameIdx === lesson.frames.length - 1;
+  const verification = shelf?.demos?.find((demo) => demo.id === "agent-identity-academy")?.verification;
 
   return (
     <div className={present ? "app app--presenter" : "app"}>
       <header className="shell-bar">
-        <span className="shell-brand">
-          <span className="shell-logo">AI</span>
-          Agent Identity Academy
-          <span className={`shell-badge ${info?.mode === "real" ? "shell-badge--real" : ""}`} data-testid="mode-badge">{info?.mode ?? "…"}</span>
-        </span>
-        <nav className="shell-nav" aria-label="Tabs">
+        <div className="shell-brand">
+          <span className="brand-mark" aria-hidden="true">AI</span>
+          <span className="shell-brand__text">
+            <span className="shell-brand__name">Agent Identity Academy</span>
+            <span className="shell-brand__tag">Thirteen lessons on agent identity</span>
+          </span>
+        </div>
+        <nav className="shell-bar__nav" aria-label="Academy sections">
           <a href="#lessons" aria-current="page" onClick={(e) => e.preventDefault()}>Lessons</a>
           <a href="#journey" onClick={(e) => { e.preventDefault(); document.getElementById("journey")?.scrollIntoView(); }}>Journey</a>
         </nav>
         <TopMenu
           mode={{ value: info?.mode ?? "mock", onChange: changeMode, realAvailable: info?.realAvailable, realHint: info?.realHint }}
           theme={{ value: theme, onChange: setTheme }}
+          fontSize={{ value: fontSize, onChange: setFontSize }}
           present={{ active: present, onToggle: () => setPresent((p) => !p) }}
           talkTrack={{ active: talkOpen, onToggle: () => setTalkOpen((t) => !t) }}
           help={{ onClick: () => setHelpOpen(true), title: "What this lab is, and what is simulated" }}
           onReset={reset}
           version={info?.version ? `v${info.version}` : undefined}
           onVersion={() => setNotesOpen(true)}
+          shelfUrl={shelf?.shelfUrl || undefined}
         >
-          <ShelfLink />
-          <VerifyMark id="agent-identity-academy" />
+          <>
+            <nav className="sheet__nav" aria-label="Academy sections">
+              <a href="#lessons" aria-current="page" onClick={(e) => e.preventDefault()}>Lessons</a>
+              <a href="#journey" onClick={(e) => { e.preventDefault(); document.getElementById("journey")?.scrollIntoView(); }}>Journey</a>
+            </nav>
+            <div className="sheet__academy-status"><VerifyBadge mark={verification} note={false} /></div>
+          </>
         </TopMenu>
         {notesOpen && <ReleaseNotes version={info?.version ? `v${info.version}` : ""} onClose={() => setNotesOpen(false)} />}
       </header>
       <main className="page">
         <p className="intro">{story.intro}</p>
-        <p className="keys">Workspace {workspaceId()} · everything simulated · no tenant, no outbound network</p>
+        <div className="notice aca-intro-note" data-tone="info" role="status">
+          <svg className="notice__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7v.01" /></svg>
+          <div><span className="notice__title">A labelled simulation</span><p>Workspace {workspaceId()} · everything simulated · no tenant, no outbound network.</p></div>
+        </div>
 
         <section className="maturity-rail" aria-label="Agent identity lifecycle" data-testid="stage-rail">
           {story.stages.map((s) => (
@@ -177,7 +207,7 @@ export default function App() {
           ))}
         </section>
 
-        <div className="aca-grid">
+        <div className="aca-grid" id="journey">
           <aside className="aca-rail" aria-label="Academy lessons">
             <p className="aca-rail__intro">Customer journey · {story.lessons.length} lessons</p>
             <nav className="aca-lesson-list" data-testid="lesson-list">
@@ -190,17 +220,16 @@ export default function App() {
             </nav>
           </aside>
 
-          <section className="aca-main" data-testid={`lesson-${lesson.id}`}>
+          <section className="aca-main" id="lessons" data-testid={`lesson-${lesson.id}`}>
             <div className="panel aca-hero">
-              <p className="section-label">{lesson.category} · {lesson.taxonomy}</p>
-              <h1><span className="step-num" aria-hidden="true">{String(lessonIndex + 1).padStart(2, "0")}</span>{lesson.title}</h1>
+              <h1>{lesson.title}</h1>
               <p className="intro">{lesson.description}</p>
               <p className="aca-outcome"><strong>Outcome: </strong>{lesson.outcome}</p>
             </div>
 
             <div className="duo">
               <div className="card" data-testid="trust-path">
-                <h3>The actors and the trust boundary</h3>
+                <h2>The actors and the trust boundary</h2>
                 <p className="aca-request"><strong>Request: </strong>{lesson.request}</p>
                 <ol className="aca-actors">
                   {lesson.actors.map(([role, name, does], i) => (
@@ -213,13 +242,13 @@ export default function App() {
                 </ol>
               </div>
               <div className="card" data-testid="run-panel">
-                <h3>Run the lesson</h3>
+                <h2>Run the lesson</h2>
                 <p className="aca-scenario"><strong>{lesson.scenario}</strong><br />{lesson.scenarioCopy}</p>
                 <p className="run-state" data-testid="run-status" aria-live="polite">
                   {!tracking ? "Ready. Run the mock to reveal each control point." : isLast ? "Mock complete · final frame." : `Running · frame ${frameIdx + 1} of ${lesson.frames.length}.`}
                 </p>
                 <div className="aca-run-actions">
-                  <button type="button" className="btn btn--primary" data-testid="run-action" onClick={runLesson}>{running ? "Pause" : frameIdx >= 0 ? "Replay" : "Run mock"}</button>
+                  <button type="button" className="primary" data-testid="run-action" onClick={runLesson}>{running ? "Pause" : frameIdx >= 0 ? "Replay" : "Run mock"}</button>
                   <button type="button" className="btn" data-testid="frame-prev" disabled={frameIdx <= 0} onClick={() => pickFrame(frameIdx - 1)}>‹ Prev</button>
                   <button type="button" className="btn" data-testid="frame-next" disabled={frameIdx < 0 || isLast} onClick={() => pickFrame(frameIdx + 1)}>Next ›</button>
                   <span className="aca-frame-count" data-testid="frame-counter">{frameIdx < 0 ? 0 : frameIdx + 1} / {lesson.frames.length}</span>
@@ -231,7 +260,7 @@ export default function App() {
             <div className="panel" data-testid="filmstrip-panel">
               <h2>Agent movie reel</h2>
               <p className="keys">One action, every identity decision in sequence. Select a frame to inspect its evidence.</p>
-              <div className="aca-filmstrip" data-testid="filmstrip">
+              <div className="aca-filmstrip" data-testid="filmstrip" tabIndex={0} role="region" aria-label="Lesson movie frames">
                 {lesson.frames.map((f, i) => {
                   const d = frameDetail(f);
                   const state = !tracking ? "" : i < frameIdx ? "done" : i === frameIdx ? "active" : "pending";
@@ -247,20 +276,20 @@ export default function App() {
               </div>
             </div>
 
-            <div className={`panel aca-evidence${detail ? " aca-evidence--detail" : ""}`} data-testid="evidence" aria-live="polite">
-              <span className="aca-source">MOCK · sample claims</span>
+            <section className={`aca-evidence${detail ? " aca-evidence--detail" : ""}`} data-testid="evidence" aria-live="polite" aria-label="Mock evidence">
+              <span className="chip" data-tone="neutral">MOCK · sample claims</span>
               {!frame && (
                 <>
                   <h3>Evidence appears here</h3>
                   <p>Run the lesson, then select a frame to inspect the mock proof.</p>
-                  <pre className="aca-code">No run started.</pre>
+                  <pre className="aca-code" tabIndex={0} role="region" aria-label="Empty lesson evidence">No run started.</pre>
                 </>
               )}
               {frame && !detail && (
                 <>
                   <h3>{frame[1]}</h3>
                   <p>{frame[2]}</p>
-                  <pre className="aca-code">{frame[3]}</pre>
+                  <pre className="aca-code" tabIndex={0} role="region" aria-label="Lesson frame state">{frame[3]}</pre>
                 </>
               )}
               {frame && detail && (
@@ -293,18 +322,18 @@ export default function App() {
                     ) : <p className="keys">No token at this step.</p>}
                     <p className="aca-sheet-label">Request and response</p>
                     <div className="aca-io">
-                      <pre className="aca-code">{detail.req}</pre>
-                      <pre className="aca-code">{detail.res}</pre>
+                      <pre className="aca-code" tabIndex={0} role="region" aria-label="Mock request">{detail.req}</pre>
+                      <pre className="aca-code" tabIndex={0} role="region" aria-label="Mock response">{detail.res}</pre>
                     </div>
                   </div>
                 </div>
               )}
-            </div>
+            </section>
 
             <div className="panel" data-testid="product-map">
               <h2>Evidence to product map</h2>
               <p className="keys">This lesson crosses {lesson.stages.map((s) => STAGE_LABELS[s]).join(", ")}. Each frame names the product or standard responsible for the control.</p>
-              <div className="aca-chips" data-testid="product-chips">{lesson.products.map((p, i) => <span key={i} className="aca-chip">{p}</span>)}</div>
+              <div className="aca-chips" data-testid="product-chips">{lesson.products.map((p, i) => <span key={i} className="chip" data-tone="info">{p}</span>)}</div>
               <ol className="aca-frame-map" data-testid="frame-product-map">
                 {lesson.frames.map((f, i) => (
                   <li key={i}>
@@ -316,7 +345,7 @@ export default function App() {
               </ol>
             </div>
 
-            <LessonDiagram name={lesson.diagram} resetSignal={resetSignal} />
+            <LessonDiagram key={lesson.id} name={lesson.diagram} resetSignal={resetSignal} />
           </section>
         </div>
 
@@ -333,7 +362,15 @@ export default function App() {
 function LessonDiagram({ name, resetSignal }) {
   const [pattern, setPattern] = useState(null);
   const [err, setErr] = useState(null);
-  useEffect(() => { setPattern(null); setErr(null); getJson(`/api/diagram?name=${encodeURIComponent(name)}`).then(setPattern, (e) => setErr(e.message)); }, [name]);
+  useEffect(() => {
+    let active = true;
+    setPattern(null); setErr(null);
+    getJson(`/api/diagram?name=${encodeURIComponent(name)}`).then(
+      (value) => { if (active) setPattern(value); },
+      (error) => { if (active) setErr(error.message); },
+    );
+    return () => { active = false; };
+  }, [name]);
   if (err) return <p className="field-error" role="alert">Could not load the diagram ({err}).</p>;
   if (!pattern) return <p className="muted">Loading diagram…</p>;
   return <PatternDiagram pattern={pattern} resetSignal={resetSignal} />;
