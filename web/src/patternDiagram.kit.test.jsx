@@ -2,6 +2,7 @@
 // React Flow does not render edges in jsdom, so the arrow drawing itself is proved in a real browser; here: what the page hands the kit.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import PatternDiagram from "./components/PatternDiagram";
 
 // React Flow fits the view on a short timer; let it finish before the page is torn down, or it fires into a closed window.
@@ -16,6 +17,15 @@ const pattern = {
 const mount = () => render(<PatternDiagram pattern={pattern} />);
 const node = (id) => screen.getByTestId(`pat-node-${id}`);
 const open = () => [...document.querySelectorAll(".dk-open")].map((b) => b.getAttribute("data-testid"));
+
+describe("diagram readability", () => {
+  it("uses primary text for secondary label text on both light and dark node backgrounds", () => {
+    const css = readFileSync(`${process.cwd()}/src/components/PatternDiagram.css`, "utf8");
+    const rule = css.match(/\.pat-node__sub\s*\{([^}]+)\}/)?.[1];
+    expect(rule).toContain("color: var(--th-text);");
+    expect(rule).not.toContain("var(--th-text-muted)");
+  });
+});
 
 describe("arrow labels", () => {
   it("are drawn once per step, numbered, in the kit's layer above the boxes, and none is left as SVG text", () => {

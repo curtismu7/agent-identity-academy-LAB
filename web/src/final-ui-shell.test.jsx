@@ -37,4 +37,17 @@ describe("final-UI shell controls", () => {
     expect(source).toContain('className="aca-grid" id="journey"');
     expect(source).toContain('className="aca-main" id="lessons"');
   });
+
+  it("keeps the dark-shell and navigation chrome neutral without red secondary actions or tracked uppercase labels", () => {
+    const css = readFileSync(`${process.cwd()}/src/app.css`, "utf8");
+    const required = [
+      '.shell-bar .seg button { background-color: transparent; }',
+      '.shell-bar .top-menu button.tbtn { color: var(--on-box); }',
+      '.shell-bar a.shelf-link { background: var(--control-bg, var(--surface)); color: var(--text); border: 1px solid var(--border); }',
+      '.shell-bar a.shelf-link:hover { background: var(--surface-2); color: var(--text); border-color: var(--border); }',
+    ];
+    for (const rule of required) expect(css).toContain(rule);
+    expect(css).not.toMatch(/text-transform:\s*uppercase/);
+    expect(css).not.toMatch(/letter-spacing:\s*0\.0[56]em/);
+  });
 });
