@@ -4,6 +4,7 @@
 // no tenant, no client id, no hostname from any real environment. Sample claims carry an
 // explicitly mock issuer and are labelled in the UI.
 import { DEFAULT_CAST, fillDeep } from './cast.js';
+import { flightNumber } from './brand/airlineBrand.js';
 
 export const TITLE = 'Agent Identity Academy';
 export const INTRO = 'One lesson per agent type and per control: who the agent is, who owns it, how it authenticates, what policy lets it do, and how governance proves it. Walk each lesson frame by frame and inspect the mock evidence at every hop.';
@@ -34,7 +35,7 @@ export const EXCHANGED_TOKEN = fillDeep({
   scope: 'itinerary:read', act: '{ "sub": "{{castAgentId}}" }', client_id: '{{castClientId}}', exp: '+300s', jti: 'b81a…e5f0',
 }, DEFAULT_CAST);
 
-const LESSONS_RAW = [
+export const LESSONS_RAW = [
   {
     id: 'landscape',
     nav: 'Agent landscape',
@@ -134,7 +135,7 @@ const LESSONS_RAW = [
     }], ['govern', 'Attributable result', 'The tool result stays connected to both customer and acting agent.', 'outcome=completed\nactor_chain=preserved', {
       fact: 'actor chain kept', fc: 'ok', tokens: ['Exchanged token (mock)'], before: EXCHANGED_TOKEN, after: EXCHANGED_TOKEN,
       req: 'tools/call get_itinerary\n  Authorization: Bearer <exchanged token>',
-      res: '{ "itinerary": "AG 214 SFO to ORD, 14 Mar" }\naudit: member-1042 acted through {{castAgentId}}',
+      res: `{ "itinerary": "${flightNumber(214)} SFO to ORD, 14 Mar" }\naudit: member-1042 acted through {{castAgentId}}`,
     }]],
   },
   {
@@ -219,7 +220,7 @@ const LESSONS_RAW = [
     }], ['govern', 'Return and audit', 'The tool result is returned with correlated execution evidence.', 'method=tools/call\noutcome=completed', {
       fact: 'audit linked', fc: 'ok', tokens: ['Exchanged token (mock)'], before: EXCHANGED_TOKEN, after: EXCHANGED_TOKEN,
       req: 'tools/call get_itinerary\n  arguments: { booking: "AG7K2P" }',
-      res: '{ "itinerary": "AG 214 SFO to ORD, 14 Mar" }\naudit: trace-id linked to sub and act',
+      res: `{ "itinerary": "${flightNumber(214)} SFO to ORD, 14 Mar" }\naudit: trace-id linked to sub and act`,
     }]],
   },
   {

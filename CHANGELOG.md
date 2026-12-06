@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The airline is now PingAir Airlines (short name PingAir), read from `server/src/brand/airlineBrand.js`, a byte-for-byte copy of the family's shared brand file (AI-DEMO-Standalone `1f764b44`); its test runs with the server tests. The sample host and client id follow the brand host (`pingair`, `pingair-web`), the flight id comes from `flightNumber()` (`PGA214`), and the generated diagram JSON keeps a `{{castBrand}}` token that `buildDiagram` fills. The retired-names test now also runs `findRetiredNames()`.
 - AirGuard Airlines (a fictional airline) is the default story: a fourth `airlines` pack is the default vertical, and the sample claims, tool names, scopes (`itinerary:read`, `refund:issue`) and lesson text that were banking wording now tell the airline story (itinerary read permitted, over-threshold refund denied). The retail, health and finance packs stay. Generated diagrams and the talk track were regenerated.
 
 ## 0.1.0 (2026-11-20)

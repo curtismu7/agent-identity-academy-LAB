@@ -2,7 +2,7 @@
 // checked with the studio's own validator copy. Nothing here builds nodes or edges by hand:
 // scripts/build-diagrams.mjs generates every document from the lesson data in story.js.
 import fs from 'node:fs';
-import { fillDeep } from './cast.js';
+import { DEFAULT_CAST, fillDeep } from './cast.js';
 import { validateDiagram } from './diagramStudioValidate.js';
 import { LESSONS, JOURNEY_DIAGRAM } from './story.js';
 
@@ -19,7 +19,8 @@ const DOCS = Object.fromEntries(DIAGRAM_NAMES.map((n) => [n, loadDiagram(n)]));
 export const rawDiagram = (name = DIAGRAM_NAMES[0]) => DOCS[name];
 
 export function buildDiagram(cast, name = DIAGRAM_NAMES[0]) {
-  const d = fillDeep(DOCS[name] || DOCS[DIAGRAM_NAMES[0]], cast);
+  // The documents carry {{cast}} tokens; the default cast fills any value the caller does not set.
+  const d = fillDeep(DOCS[name] || DOCS[DIAGRAM_NAMES[0]], { ...DEFAULT_CAST, ...cast });
   // A box with no incoming arrows only acts; a box with no outgoing arrows is an endpoint.
   // The role goes into `sub` (a short line under the label) and the group label into the title
   // attribute, so the box explains itself at a glance, not only when clicked.
