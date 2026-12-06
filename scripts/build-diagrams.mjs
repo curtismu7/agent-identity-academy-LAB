@@ -7,7 +7,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LESSONS, STAGES } from '../server/src/story.js';
+// The lesson diagrams come from the unfilled lessons, so brand text stays a {{castBrand}} token in the
+// JSON and buildDiagram fills it from the cast (the airlines default reads brand/airlineBrand.js).
+import { LESSONS_RAW as LESSONS, STAGES } from '../server/src/story.js';
 import { validateDiagram } from '../server/src/diagramStudioValidate.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
